@@ -1,0 +1,313 @@
+{% macro ref(key) %}
+{% set r = records.get(key) %}
+{% if r %}<a href="#{{ r.ref }}">{{ r.ref }}</a>{% else %}<span class="gone">gone</span>{% endif %}
+{% endmacro %}
+{% macro cited(rows, as_given=None) %}
+<ul class="cited">
+  {% for c in rows %}
+  {% set r = records.get(c.event_key) %}
+  <li>
+    {% if r %}
+    <b>{{ ref(c.event_key) }}</b> {{ when(r.event.time_utc) }}{% if c.role is defined and c.role %} <i>{{ c.role }}</i>{% endif %}
+    <span class="what">{{ r.event.summary }}</span>
+    {% if r.event.user_name and r.event.user_name not in r.event.summary %}<span class="who">Account: {{ r.event.user_name }}</span>{% endif %}
+    {% else %}
+    <b>{{ ref(c.event_key) }}</b> This record is no longer among the extracted events.
+    {% if as_given and as_given.get(c.event_key) %}<span class="what">The model was given: {{ as_given[c.event_key] }}</span>{% endif %}
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+{% macro fact(name, value) %}
+{% if value is not none and value != "" %}<div><dt>{{ name }}</dt><dd>{{ value }}</dd></div>{% endif %}
+{% endmacro %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ report.number }}, {{ report.title }}</title>
+<style>
+:root { --ink: #131a2a; --mute: #55607a; --line: #d5dbe8; --blue: #1556c0; --amber: #8a5200; --tint: #f3f6fb; }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { max-width: 880px; margin: 0 auto; padding: 40px 32px 64px; color: var(--ink); background: #fff; font: 15px/1.5 "Segoe UI", Inter, Arial, sans-serif; overflow-wrap: anywhere; }
+h1, h2, h3, h4, p, ul, ol, dl, dd, table { margin: 0; padding: 0; }
+h1 { font-size: 30px; line-height: 1.2; letter-spacing: -0.01em; margin: 28px 0 6px; }
+h2 { font-size: 21px; line-height: 1.3; margin: 44px 0 12px; padding-top: 14px; border-top: 2px solid var(--ink); break-after: avoid; }
+h3 { font-size: 16px; margin: 26px 0 8px; break-after: avoid; }
+h4 { font-size: 15px; margin: 0 0 2px; break-after: avoid; }
+p + p { margin-top: 10px; }
+a { color: var(--blue); }
+code, pre { font-family: Consolas, "DejaVu Sans Mono", monospace; font-size: 12px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: 0.06em; }
+.brand svg { width: 30px; height: 30px; }
+.brand span { color: var(--mute); font-weight: 400; letter-spacing: 0; }
+.about { color: var(--mute); }
+.aside { color: var(--mute); font-size: 13.5px; }
+.facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 28px; margin-top: 18px; }
+.facts > div { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 10px; }
+.facts dt { color: var(--mute); }
+.facts.one { grid-template-columns: minmax(0, 1fr); }
+.first { margin-top: 24px; padding: 14px 18px; border: 1px solid #e3b768; border-left-width: 5px; background: #fff8ea; break-inside: avoid; }
+.first h2 { margin: 0 0 6px; padding: 0; border: 0; font-size: 16px; color: var(--amber); }
+.first ul, .plain { padding-left: 18px; }
+.contents { margin-top: 24px; columns: 2; padding-left: 20px; }
+.item { margin-top: 12px; padding: 10px 0 12px; border-top: 1px solid var(--line); break-inside: avoid; }
+.item .note { margin-top: 6px; padding-left: 12px; border-left: 3px solid var(--blue); }
+.item .level { font-weight: 600; }
+.cited { list-style: none; margin-top: 6px; font-size: 13.5px; }
+.cited li { padding: 3px 0 3px 42px; position: relative; }
+.cited b { position: absolute; left: 0; }
+.cited i { color: var(--mute); font-style: normal; }
+.cited .what, .cited .who { display: block; }
+.cited .who { color: var(--mute); }
+.gone { color: var(--amber); }
+.pieces { color: var(--mute); font-size: 13.5px; margin-top: 8px; }
+.file, .record { margin-top: 18px; padding: 14px 16px; border: 1px solid var(--line); }
+.file { break-inside: avoid; }
+.record h3 { margin: 0 0 8px; }
+.keep { break-inside: avoid; break-after: avoid; }
+.record h3 b { color: var(--blue); margin-right: 8px; }
+.record .facts, .file .facts { margin-top: 8px; gap: 3px 24px; font-size: 13.5px; }
+pre { margin: 12px 0 0; padding: 10px 12px; background: var(--tint); white-space: pre-wrap; overflow-wrap: anywhere; }
+table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 12.5px; margin-top: 10px; }
+th, td { text-align: left; vertical-align: top; padding: 5px 8px 5px 0; border-bottom: 1px solid var(--line); }
+th { color: var(--mute); font-weight: 600; }
+tr { break-inside: avoid; }
+.end { margin-top: 44px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--mute); font-size: 13px; }
+@page { size: A4; margin: 17mm 15mm 18mm; @bottom-left { content: "{{ report.number }}"; font: 9pt "Segoe UI", Arial, sans-serif; color: #55607a; } @bottom-right { content: counter(page) " of " counter(pages); font: 9pt "Segoe UI", Arial, sans-serif; color: #55607a; } }
+@media print { body { max-width: none; padding: 0; font-size: 10.5pt; } a { text-decoration: none; } }
+@media (max-width: 640px) { body { padding: 24px 16px 48px; } .facts { grid-template-columns: minmax(0, 1fr); } .contents { columns: 1; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#0b1326"/><g fill="#3d8bff"><rect x="6" y="13" width="3" height="6"/><rect x="11" y="8" width="3" height="16"/><rect x="16" y="5" width="3" height="22"/><rect x="21" y="11" width="3" height="10"/></g><rect x="26" y="14" width="2" height="4" fill="#f2a93b"/></svg>
+    RELICTRA <span>Every Trace Tells a Story.</span>
+  </div>
+  <h1>{{ report.title }}</h1>
+  <p class="about">{{ case.number }}, {{ case.title }}</p>
+  <dl class="facts">
+    {{ fact("Report", report.number) }}
+    {{ fact("Made", when(made_at)) }}
+    {{ fact("Made by", report.created_by) }}
+    {{ fact("Times in", case.timezone) }}
+    {{ fact("Kind", case.investigation_type) }}
+    {{ fact("Evidence from", case.evidence_source) }}
+    {{ fact("System", case.operating_system) }}
+    {{ fact("Case opened", when(case.created_at)) }}
+  </dl>
+</header>
+
+{% if warnings %}
+<aside class="first">
+  <h2>Read this first</h2>
+  <ul>{% for w in warnings %}<li>{{ w }}</li>{% endfor %}</ul>
+</aside>
+{% endif %}
+
+<nav>
+  <ol class="contents">
+    <li><a href="#summary">Summary</a></li>
+    <li><a href="#findings">Findings</a></li>
+    <li><a href="#linked">Linked events</a></li>
+    <li><a href="#limits">What the evidence cannot show</a></li>
+    <li><a href="#evidence">Evidence</a></li>
+    <li><a href="#method">How this was made</a></li>
+    <li><a href="#records">Original records</a></li>
+    {% if options.activity %}<li><a href="#activity">Activity</a></li>{% endif %}
+  </ol>
+</nav>
+
+<section id="summary">
+  <h2>Summary</h2>
+  {% if options.summary %}
+  {% for p in options.summary | paragraphs %}<p>{{ p }}</p>{% endfor %}
+  <p class="aside">Written by {{ report.created_by }}.</p>
+  {% else %}
+  <p class="aside">The analyst wrote no summary.</p>
+  {% endif %}
+  {% if case.description %}
+  <h3>About the investigation</h3>
+  {% for p in case.description | paragraphs %}<p>{{ p }}</p>{% endfor %}
+  {% endif %}
+</section>
+
+<section id="findings">
+  <h2>Findings</h2>
+  {% if not marks and not claim_count %}
+  <p>No event was marked and no statement was accepted, so this report holds no findings.</p>
+  {% else %}
+  <p class="aside">Each finding names the original records it rests on, such as R1. They are printed in full or in part under “Original records”.</p>
+  {% endif %}
+  {% if marks %}
+  <h3>Events picked out by the analyst</h3>
+  {% for m in marks %}
+  {% set r = records.get(m.event_key) %}
+  <div class="item">
+    {% if r %}
+    <h4>{{ r.event.summary }}</h4>
+    <p class="aside">{{ when(r.event.time_utc) }}{% if r.event.user_name %}, account {{ r.event.user_name }}{% endif %}{% if r.event.computer %}, on {{ r.event.computer }}{% endif %}, record {{ ref(m.event_key) }}</p>
+    {% else %}
+    <h4>{{ m.summary }}</h4>
+    <p class="aside">This record is no longer among the extracted events. The text is what it said when it was marked.</p>
+    {% endif %}
+    {% if m.note %}<p class="note">{{ m.note }}</p>{% endif %}
+    <p class="aside">Marked by {{ m.marked_by }}, {{ when(m.marked_at) }}</p>
+  </div>
+  {% endfor %}
+  {% endif %}
+  {% if claim_count %}
+  <h3>Statements of a local AI model that the analyst accepted</h3>
+  <p class="aside">The model wrote these sentences. The analyst read their records and accepted them.</p>
+  {% for kind, name in kinds if claims.get(kind) %}
+  <h3>{{ name }}</h3>
+  {% if kind == "hypothesis" %}<p class="aside">An explanation is not a fact. It is one way in which the records can be understood.</p>{% endif %}
+  {% for c in claims[kind] %}
+  <div class="item">
+    {% if c.row.title %}<h4>{{ c.row.title }}</h4>{% endif %}
+    <p>{{ c.row.text }}</p>
+    {% if c.row.confidence %}<p class="aside"><span class="level">{{ c.row.confidence | capitalize }} confidence</span>{% if c.row.notes %}. {{ c.row.notes | join(" ") }}{% endif %}</p>
+    {% elif c.row.notes %}<p class="aside">{{ c.row.notes | join(" ") }}</p>{% endif %}
+    {% if c.against %}<p class="pieces">Records for it</p>{% endif %}
+    {{ cited(c.supports, c.as_given) }}
+    {% if c.against %}<p class="pieces">Records against it</p>{{ cited(c.against, c.as_given) }}{% endif %}
+    {% if c.row.review_note %}<p class="note">{{ c.row.review_note }}</p>{% endif %}
+    <p class="aside">Accepted by {{ c.row.reviewed_by }}, {{ when(c.row.reviewed_at) }}. Asked: {{ c.question }}</p>
+    {% if kind == "hypothesis" %}
+    <p class="aside">
+      {% if c.others %}Other explanations in the same answer: {% for state, n in c.others.items() %}{{ n }} {{ state }}{{ ", " if not loop.last }}{% endfor %}.
+      {% else %}The model offered no other explanation.{% endif %}
+    </p>
+    {% endif %}
+  </div>
+  {% endfor %}
+  {% endfor %}
+  {% endif %}
+</section>
+
+<section id="linked">
+  <h2>Linked events</h2>
+  {% if not options.connections %}
+  <p>The groups found by the fixed rules were left out by the analyst.</p>
+  {% elif not state.current %}
+  <p>Connections have not been looked for in this investigation.</p>
+  {% elif not groups %}
+  <p>The fixed rules found no groups of linked events.</p>
+  {% else %}
+  <p class="aside">Found by fixed rules, not by the AI. “Timing only” means that events are close in time and nothing more.</p>
+  {% for g in groups %}
+  <div class="item">
+    <h4>{{ g.row.title }}</h4>
+    <p><span class="level">{{ basis[g.row.basis] }}.</span> {{ g.row.explanation }}</p>
+    {{ cited(g.events) }}
+    {% if g.row.event_count > events_per_group %}<p class="aside">The first {{ events_per_group }} of {{ "{:,}".format(g.row.event_count) }} events.</p>{% endif %}
+  </div>
+  {% endfor %}
+  {% if group_count > groups | length %}<p class="aside">The first {{ groups | length }} of {{ "{:,}".format(group_count) }} groups. RELICTRA shows all of them.</p>{% endif %}
+  {% endif %}
+</section>
+
+<section id="limits">
+  <h2>What the evidence cannot show</h2>
+  {% for g in gaps %}
+  <div class="item"><h4>{{ g.title }}</h4><p>{{ g.explanation }}</p></div>
+  {% else %}
+  <p>The fixed rules found no gaps. They only know some kinds. Evidence that was never collected cannot be noticed here.</p>
+  {% endfor %}
+</section>
+
+<section id="evidence">
+  <h2>Evidence</h2>
+  {% for e in evidence %}
+  <div class="file">
+    <h4>{{ e.row.label }}, {{ e.row.original_filename }}</h4>
+    <dl class="facts one">
+      {% if e.row.synthetic %}{{ fact("Origin", "Made-up test data") }}{% endif %}
+      {{ fact("SHA-256", e.row.sha256) }}
+      <div><dt>Stored copy</dt><dd>{{ integrity.get(e.row.integrity_status, e.row.integrity_status) | capitalize }}, checked {{ when(e.row.last_verified_at) }}</dd></div>
+      {% if e.row.expected_sha256 %}<div><dt>Stated hash</dt><dd>{{ "Matches" if e.row.acquisition_hash_match else "Does not match: " ~ e.row.expected_sha256 }}</dd></div>{% endif %}
+      {{ fact("Format", e.format) }}
+      {{ fact("Size", e.row.size | size) }}
+      {{ fact("Source", e.row.source_description) }}
+      {% if e.row.acquired_at_original %}{{ fact("Collected", e.row.acquired_at_original) }}{% endif %}
+      {{ fact("Collected by", e.row.acquired_by) }}
+      {{ fact("Collected with", e.row.acquisition_tool) }}
+      <div><dt>Added</dt><dd>{{ when(e.row.ingested_at) }} by {{ e.row.ingested_by }}, with {{ e.row.ingest_tool }}</dd></div>
+      {{ fact("Notes", e.row.notes) }}
+      {% if e.run %}
+      <div><dt>Events</dt><dd>{{ "{:,}".format(e.run.event_count) }}{% if e.run.file_count %} from {{ "{:,}".format(e.run.file_count) }} files inside,{% endif %} read with {{ e.run.engine }}, parser {{ e.run.parser }} {{ e.run.parser_version }}{% if e.run.skipped_count %}. {{ "{:,}".format(e.run.skipped_count) }} records could not be read{% endif %}{% if e.run.warning_count %}. {{ "{:,}".format(e.run.warning_count) }} warnings{% endif %}</dd></div>
+      {{ fact("Result hash", e.run.output_sha256) }}
+      {% else %}
+      {{ fact("Events", "None extracted") }}
+      {% endif %}
+    </dl>
+  </div>
+  {% else %}
+  <p>No evidence has been added to this investigation.</p>
+  {% endfor %}
+</section>
+
+<section id="method">
+  <h2>How this was made</h2>
+  <p>RELICTRA {{ version }} keeps each file as it was received, takes its SHA-256 value and works on what it reads from it. Files are never changed. The same file read by the same parser version gives the same result hash.</p>
+  {% if state.current %}
+  <p>Connections were looked for with version {{ state.current.rules_version }} of the fixed rules on {{ when(state.current.finished_at) }}, in {{ "{:,}".format(state.current.event_count) }} events. Result hash: <code>{{ state.current.output_sha256 }}</code></p>
+  {% endif %}
+  {% if inquiries.count %}
+  <p>A local AI model was asked {{ inquiries.count }} {{ "question" if inquiries.count == 1 else "questions" }}. It can misread records. Code refused every statement that named no record it was given. Of the statements that were left, {{ inquiries.reviews["accepted"] }} accepted, {{ inquiries.reviews["dismissed"] }} dismissed, {{ inquiries.reviews["not decided"] }} not decided. Only accepted ones are in this report.</p>
+  <ul class="plain">{% for name, digest, engine, prompts in inquiries.models %}<li>{{ name }}, digest <code>{{ digest }}</code>, {{ engine }}, prompt version {{ prompts }}</li>{% endfor %}</ul>
+  {% else %}
+  <p>No AI model was used in this investigation.</p>
+  {% endif %}
+  <p>{% if chain.valid %}The activity log was intact before this report was recorded: {{ "{:,}".format(chain.entries) }} entries. Last entry: <code>{{ chain.head }}</code>{% else %}The activity log is not intact. The first entry that does not fit is {{ chain.first_bad_seq }}.{% endif %}</p>
+</section>
+
+<section id="records">
+  <h2>Original records</h2>
+  {% for r in records.values() %}
+  <section class="record" id="{{ r.ref }}">
+    <div class="keep">
+    <h3><b>{{ r.ref }}</b>{{ r.event.summary }}</h3>
+    <dl class="facts one">
+      {{ fact("Time", when(r.event.time_utc)) }}
+      {{ fact("As written", r.event.time_raw if r.event.time_raw is not none else "Nothing") }}
+      <div><dt>Meaning</dt><dd>{% if r.event.time_meaning %}{{ r.event.time_meaning.rstrip(".") }}. {% endif %}{{ time_basis.get(r.event.time_basis, "") }} {{ r.event.time_note }}</dd></div>
+      <div><dt>Where</dt><dd>{{ r.evidence.label }}, {{ r.evidence.original_filename }}, {{ r.event.locator }}</dd></div>
+      {% if r.file %}{{ fact("SHA-256 of the file inside", r.file.sha256) }}{% endif %}
+      {{ fact("Computer", r.event.computer) }}
+      {{ fact("Account", r.event.user_name) }}
+      {{ fact("Event ID", r.event.event_code) }}
+    </dl>
+    </div>
+    <pre>{{ r.text }}</pre>
+    {% if r.length %}<p class="aside">Shortened: the first {{ "{:,}".format(r.shown) }} of {{ "{:,}".format(r.length) }} characters. RELICTRA shows the whole record.</p>{% endif %}
+  </section>
+  {% else %}
+  <p>This report cites no records.</p>
+  {% endfor %}
+</section>
+
+{% if options.activity %}
+<section id="activity">
+  <h2>Activity</h2>
+  <p class="aside">Every step recorded for this investigation. Each entry holds the hash of the one before it, over all investigations.</p>
+  <table>
+    <colgroup><col style="width: 7%"><col style="width: 17%"><col style="width: 15%"><col></colgroup>
+    <thead><tr><th>Entry</th><th>Time</th><th>By</th><th>Step</th></tr></thead>
+    <tbody>
+    {% for a in activity %}
+    <tr><td>{{ a.seq }}</td><td>{{ when(a.at) }}</td><td>{{ a.actor }}</td><td>{{ a.action }}<br><code>{{ json(a.details) }}</code><br><code>{{ a.entry_hash }}</code></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+
+<p class="end">{{ report.number }}, made with RELICTRA {{ version }}. The SHA-256 value of this file is in RELICTRA’s activity log.</p>
+</body>
+</html>

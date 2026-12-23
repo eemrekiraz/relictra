@@ -1,0 +1,12 @@
+Source code of the libraries under the GNU Lesser General Public License (LGPL-3.0-or-later)
+
+The package uses these libraries unchanged, as separate files in python/Lib/site-packages. You may
+replace each with your own build. Their source code, for exactly the versions in this package, is
+published by their author, Joachim Metz:
+
+libewf-python      https://pypi.org/project/libewf-python/       https://github.com/libyal/libewf
+libregf-python     https://pypi.org/project/libregf-python/      https://github.com/libyal/libregf
+liblnk-python      https://pypi.org/project/liblnk-python/       https://github.com/libyal/liblnk
+libscca-python     https://pypi.org/project/libscca-python/      https://github.com/libyal/libscca
+libolecf-python    https://pypi.org/project/libolecf-python/     https://github.com/libyal/libolecf
+libesedb-python    https://pypi.org/project/libesedb-python/     https://github.com/libyal/libesedb

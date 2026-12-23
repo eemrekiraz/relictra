@@ -1,0 +1,52 @@
+[project]
+name = "relictra"
+version = "1.1.0"
+description = "RELICTRA – Intelligent Digital Forensics & Investigation Platform (local backend)"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn>=0.30",
+  "sqlalchemy>=2.0.30",
+  "alembic>=1.13",
+  "pydantic>=2.7",
+  "pydantic-settings>=2.4",
+  # Windows has no system time zone database; zoneinfo needs this package there.
+  "tzdata>=2024.1",
+  # Reads Windows event logs. Wheels exist for Windows, Linux and macOS.
+  "evtx>=0.18",
+  # Read the other Windows traces and disk images. All have wheels for Windows and Linux.
+  "pytsk3>=20250801",
+  "libewf-python>=20240506",
+  "libregf-python>=20240421",
+  "liblnk-python>=20240423",
+  "libscca-python>=20240427",
+  "libolecf-python>=20240427",
+  "libesedb-python>=20240420",
+  "mft>=0.7",
+  # Writes reports. Escapes everything that comes from evidence.
+  "jinja2>=3.1",
+]
+
+[project.optional-dependencies]
+postgres = ["psycopg[binary]>=3.2"]
+dev = ["pytest>=8", "httpx>=0.27", "ruff>=0.6"]
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["relictra", "relictra.parsers"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+filterwarnings = ["error::sqlalchemy.exc.SAWarning"]
+
+[tool.ruff]
+line-length = 100
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["B008"]
